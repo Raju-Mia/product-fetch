@@ -19,6 +19,7 @@ import argparse
 import csv
 import json
 import os
+import random
 import re
 import secrets
 import sys
@@ -80,7 +81,15 @@ SKIP_LINK_MARKERS = (
 
 
 # ---------------------------------------------------------------- helpers
-def get(url, retries=4):
+_rate_limit_hits = 0
+
+
+def sleep_with_jitter(delay):
+    time.sleep(max(0.1, delay + random.uniform(0.2, 0.8)))
+
+
+def get(url, retries=3):
+    global _rate_limit_hits
     for i in range(retries):
         try:
             r = session.get(url, timeout=30)
@@ -91,12 +100,13 @@ def get(url, retries=4):
                 print(f"[warn] 404 Not Found: {url}")
                 return None
             if r.status_code == 429:
+                _rate_limit_hits += 1
+                if i == retries - 1:
+                    print(f"[warn] 429 Rate limited on {url}; skipping and continuing.")
+                    return None
                 retry_after = r.headers.get("Retry-After", "").strip()
                 wait = int(retry_after) if retry_after.isdigit() else 10 * (i + 1)
                 print(f"[warn] 429 Rate limited on {url}, waiting {wait}s...")
-                if i == retries - 1:
-                    print("[warn] Server is rate-limiting requests (HTTP 429). Try increasing delay or waiting before retrying.")
-                    return None
                 time.sleep(wait)
                 continue
             if i == retries - 1:
@@ -588,6 +598,8 @@ def main():
     ap.add_argument("--output-dir", default=None, help="Directory for auto-named downloads")
     ap.add_argument("--include-source-meta", action="store_true", default=None,
                     help="Also include category, image_url, and product_url in JSON items")
+    ap.add_argument("--resume", default=None,
+                    help="Existing JSON file to resume from (skips already saved products)")
     args = ap.parse_args()
 
     cfg = load_config(args.config)
@@ -611,6 +623,8 @@ def main():
         sys.exit(f"Invalid format {fmt!r}. Choose 'json', 'csv', or 'both'.")
 
     delay = float(args.delay if args.delay is not None else cfg.get("delay", 1.0))
+    batch_size = int(cfg.get("batch_size", 0) or 0)
+    batch_pause = float(cfg.get("batch_pause", 60) or 60)
     raw_dir = args.output_dir or cfg.get("output_dir") or DEFAULT_OUTPUT_DIR
     output_dir = raw_dir if os.path.isabs(raw_dir) else os.path.join(BASE_DIR, raw_dir)
     include_meta = (
@@ -621,9 +635,25 @@ def main():
 
     out_paths = build_output_paths(url, output_dir, out=args.out, fmt=fmt)
 
+    json_items = []
+    skip_count = 0
+    if args.resume:
+        if not os.path.exists(args.resume):
+            sys.exit(f"Resume file not found: {args.resume}")
+        with open(args.resume, "r", encoding="utf-8") as rf:
+            loaded = json.load(rf)
+        if not isinstance(loaded, list):
+            sys.exit(f"Invalid resume JSON in {args.resume}: expected a list.")
+        json_items = loaded
+        skip_count = len(json_items)
+        out_paths["json"] = args.resume
+
     print(f"URL        : {url}")
     print(f"Pages      : {pages_raw} (from {start_page} to {end_page or 'end'})")
     print(f"Format     : {fmt}")
+    print(f"Delay      : {delay}s (+jitter)")
+    if skip_count:
+        print(f"Resuming   : {skip_count} existing products from {args.resume}")
     print(f"Output     : {', '.join(out_paths.values())}")
 
     links = collect_links(url, start_page=start_page, end_page=end_page, delay=delay)
@@ -631,10 +661,9 @@ def main():
         sys.exit("No product links found on that page.")
     print(f"Found {len(links)} products. Fetching details...")
 
-    json_items = []
     csv_file = None
     csv_writer = None
-    serial = 0
+    serial = skip_count
 
     try:
         if "csv" in out_paths:
@@ -643,12 +672,22 @@ def main():
             csv_writer = csv.DictWriter(csv_file, fieldnames=CSV_FIELDS)
             csv_writer.writeheader()
 
+        last_hits = _rate_limit_hits
+        fetched_in_batch = 0
         for i, link in enumerate(links, 1):
+            if i <= skip_count:
+                continue
             data = parse_product(link)
+            if _rate_limit_hits > last_hits:
+                last_hits = _rate_limit_hits
+                if delay < 4.0:
+                    delay = 4.0
+                    print(f"[info] Auto-increasing delay to {delay}s due to rate limit.")
             if not data:
                 print(f"[{i}/{len(links)}] FAILED {link}")
                 continue
             serial += 1
+            fetched_in_batch += 1
 
             if csv_writer:
                 csv_writer.writerow(format_csv_row(data, serial))
@@ -661,7 +700,11 @@ def main():
 
             print(f"[{i}/{len(links)}] {data['title']}")
             if i < len(links):
-                time.sleep(delay)
+                if batch_size > 0 and fetched_in_batch % batch_size == 0:
+                    print(f"[info] Batch of {batch_size} done. Pausing {int(batch_pause)}s to respect rate limit...")
+                    time.sleep(batch_pause)
+                else:
+                    sleep_with_jitter(delay)
     except KeyboardInterrupt:
         print("\nInterrupted by user. Saving collected products so far...")
     finally:

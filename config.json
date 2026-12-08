@@ -1,8 +1,10 @@
 {
-  "url": "https://chocolateshopbd.com/kitkat-chocolate-price-in-bangladesh/",
+  "url": "https://chocolateshopbd.com/cadbury-dairy-milk-chocolate-bd/",
   "pages": "all",
   "format": "json",
-  "delay": 1.0,
+  "delay": 3.5,
+  "batch_size": 15,
+  "batch_pause": 65,
   "output_dir": "data/download",
   "include_source_meta": false
 }
