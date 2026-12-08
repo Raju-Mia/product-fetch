@@ -1,0 +1,8 @@
+{
+  "url": "https://chocolateshopbd.com/kitkat-chocolate-price-in-bangladesh/",
+  "pages": "all",
+  "format": "json",
+  "delay": 1.0,
+  "output_dir": "data/download",
+  "include_source_meta": false
+}

@@ -1,0 +1,68 @@
+{
+  "title": "Premium Wireless Bluetooth Headphones",
+  "price": "3500",
+  "discounted_price": "2999",
+  "brand": null,
+  "short_description": "High-quality wireless headphones with noise cancellation and 30-hour battery life.",
+  "description": "<p>Experience crystal-clear sound with our Premium Wireless Bluetooth Headphones. Featuring active noise cancellation, 30-hour battery life, and ultra-comfortable ear cushions for all-day wear.</p>",
+  "features": [
+    {
+      "key": "Battery Life",
+      "value": "30 hours"
+    },
+    {
+      "key": "Connectivity",
+      "value": "Bluetooth 5.0"
+    },
+    {
+      "key": "Driver Size",
+      "value": "40mm"
+    },
+    {
+      "key": "Noise Cancellation",
+      "value": "Active (ANC)"
+    },
+    {
+      "key": "Weight",
+      "value": "250g"
+    }
+  ],
+  "questions": [
+    {
+      "key": "Is this product available for COD?",
+      "value": "Yes, Cash on Delivery is available for this product across all areas."
+    },
+    {
+      "key": "What is the warranty period?",
+      "value": "This product comes with a 1-year manufacturer warranty covering all manufacturing defects."
+    }
+  ],
+  "stock_quantity": "100",
+  "stock_available": "100",
+  "low_stock_threshold": "10",
+  "sku": "SKU-HP-001",
+  "model": "BT-PRO-X1",
+  "barcode": "8901234567890",
+  "search_keywords": "wireless headphones, bluetooth, noise cancellation, premium audio",
+  "weight": "250g",
+  "material": "Plastic, Memory Foam",
+  "made_in": "China",
+  "warranty": "1 Year Manufacturer Warranty",
+  "delivery_timescale": "3-5 Business Days",
+  "special_tag": "new",
+  "tags": [],
+  "colors": [],
+  "is_active": true,
+  "is_featured": false,
+  "package_item": false,
+  "cod_available": true,
+  "emi_available": true,
+  "return_available": true,
+  "out_of_stock": false,
+  "free_delivery": false,
+  "is_color_selected": false,
+  "is_exchange_available": false,
+  "is_warranty": true,
+  "is_variant_available": false,
+  "free_delivery_amount": ""
+}

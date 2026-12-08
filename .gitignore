@@ -1,0 +1,12 @@
+# Virtual environments
+venv/
+myenv/
+.venv/
+
+# Downloaded product files (keep folder structure)
+data/download/*
+!data/download/.gitkeep
+
+# Python cache
+__pycache__/
+*.py[cod]
